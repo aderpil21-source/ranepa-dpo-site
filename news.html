@@ -1233,7 +1233,7 @@ async function refreshPublicNewsSnapshot(options){
                     data = await response.json();
                 } finally { clearTimeout(timer); }
             } catch (_) {
-                const response = await window.dpoPublicFetch(CONFIG.api + '?type=news', { cache:'no-store' }).then(r => { if (!r.ok) throw new Error('News source HTTP ' + r.status); return r; }).catch(() => window.dpoPublicFetch(publicNewsSnapshotUrl(), { cache:'no-store' }));
+                const response = await window.dpoPublicFetch(publicNewsSnapshotUrl(), { cache:'no-store' });
                 if (!response.ok) throw new Error('Local news HTTP ' + response.status);
                 data = await response.json();
             }
