@@ -190,6 +190,12 @@
     }
     const spec = snapshots[url.pathname];
     if (!spec) throw new Error('Unsupported public endpoint');
+    // Only the sanitized news endpoint is live. Older public snapshots remain a
+    // regional fallback if the serverless origin is temporarily unreachable.
+    if (!localSpec && url.pathname === '/news') {
+      try { return await bounded(materialPrimary + '/news', 9000, 'items'); }
+      catch (_) { /* fall back to the same-origin sanitized snapshot */ }
+    }
     // Own bounded attempts replace the old Render-only deadline.
     const suffix = '?v=' + Math.floor(Date.now() / 60000);
     try { return await bounded(new URL('./' + spec[0] + suffix, root.location.href).href, 4000, spec[1]); }

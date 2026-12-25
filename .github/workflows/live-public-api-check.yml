@@ -5,6 +5,7 @@ on:
     paths:
       - 'public-data-resilience.js'
       - 'tests/public-data-resilience.test.cjs'
+      - 'tests/public-news-api.test.mjs'
       - 'api/**'
       - 'public-api-proxy/material-server.mjs'
       - '.github/workflows/live-public-api-check.yml'
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test failover and public data security
         run: |
-          node --test tests/public-data-resilience.test.cjs
+          node --test tests/public-data-resilience.test.cjs tests/public-news-api.test.mjs
           node tests/security-public-snapshots.test.cjs
       - name: Verify live snapshots and material service
         shell: bash
