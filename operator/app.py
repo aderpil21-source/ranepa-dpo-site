@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import logging
 import os
 import re
@@ -100,19 +101,16 @@ def ensure_operator_alias(session):
     return alias
 
 
-def rehydrate_session(session_id, secret='', status='waiting'):
+def rehydrate_session(session_id, status='waiting'):
     with lock:
         existing = sessions.get(session_id)
         if existing:
-            if not existing.get('secret') and secret:
-                existing['secret'] = secret
-                existing['recovered'] = False
             return existing
         short = session_short(session_id)
         session = {
             'id': session_id,
             'short': short,
-            'secret': secret,
+            'secret': '',  # Trusted Telegram recovery must never accept visitor-chosen credentials.
             'status': status,
             'operator_name': '',
             'created_at': now_ts(),
@@ -133,7 +131,7 @@ def resolve_session_ref(ref, recover=False):
         if valid_session_id(ref) and len(ref) > 12:
             session = sessions.get(ref)
             if not session and recover:
-                session = rehydrate_session(ref, '', 'waiting')
+                session = rehydrate_session(ref, 'waiting')
             return session
         session_id = short_to_session.get(ref.lower()) if re.fullmatch(r'[a-f0-9]{12}', ref, re.I) else None
         return sessions.get(session_id) if session_id else None
@@ -155,11 +153,9 @@ def get_session(session_id, secret=None, allow_closed=True):
         session = sessions.get(session_id)
         if not session:
             return None
-        if secret is not None and session.get('secret') != secret:
-            if not session.get('secret') and session.get('recovered') and valid_secret(secret):
-                session['secret'] = secret
-                session['recovered'] = False
-            else:
+        if secret is not None:
+            expected = str(session.get('secret') or '')
+            if not expected or not hmac.compare_digest(expected, str(secret)):
                 return None
         if now_ts() - int(session.get('updated_at', 0)) > SESSION_TTL_SECONDS:
             if session.get('status') != 'closed':
@@ -338,7 +334,7 @@ def handoff_message():
 
     session = get_session(session_id, secret, allow_closed=True)
     if not session:
-        session = rehydrate_session(session_id, secret, 'waiting')
+        return jsonify({'ok': False, 'error': 'invalid_session'}), 403
     if session.get('status') == 'closed':
         return jsonify({'ok': False, 'error': 'session_not_active'}), 404
 
@@ -368,7 +364,7 @@ def handoff_events():
 
     session = get_session(session_id, secret, allow_closed=True)
     if not session:
-        session = rehydrate_session(session_id, secret, 'waiting')
+        return jsonify({'ok': False, 'error': 'invalid_session'}), 403
 
     with lock:
         events = [e for e in session.get('events', []) if int(e.get('id', 0)) > after]
