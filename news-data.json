@@ -106,11 +106,6 @@
           "caption": "",
           "hidden": false,
           "presentation": "carousel"
-        },
-        {
-          "type": "__system_vk",
-          "publishToVk": true,
-          "hidden": true
         }
       ],
       "coverImage": "https://drive.google.com/uc?export=download&id=1AttlAzqwLhXlaklloNU2UFvN20DKccoV",
@@ -409,11 +404,6 @@
           "caption": "",
           "hidden": false,
           "html": "🎓 <strong>Хотите присоединиться к обучению?</strong><br>Ознакомьтесь с нашими <a href=\"https://ranepa-dpo39.ru/programs.html\" target=\"_blank\" rel=\"noopener noreferrer\">программами</a> и оставьте <a href=\"https://forms.yandex.ru/cloud/6ac66e491f1eb55cd4148bc8/\" target=\"_blank\" rel=\"noopener noreferrer\">заявку онлайн</a>."
-        },
-        {
-          "type": "__system_vk",
-          "publishToVk": true,
-          "hidden": true
         }
       ],
       "coverImage": "https://drive.google.com/uc?export=download&id=1luoSvmaQGofSF9vMV41pxSV1jAeFPzcz",
@@ -462,11 +452,6 @@
           "caption": "",
           "hidden": false,
           "html": "Подать заявку на обучение можно по <a href=\"https://forms.yandex.ru/cloud/6ac66e491f1eb55cd4148bc8/\" target=\"_blank\" rel=\"noopener noreferrer\"><strong>ссылке</strong></a>"
-        },
-        {
-          "type": "__system_vk",
-          "publishToVk": true,
-          "hidden": true
         }
       ],
       "coverImage": "https://drive.google.com/uc?export=download&id=1KNQ8bhUIrUzwGtmnhsfhlVkhP2xCgsh7",

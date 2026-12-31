@@ -46,6 +46,7 @@ jobs:
           import sys
           from datetime import datetime, timezone
           from pathlib import Path
+          from scripts.sanitize_public_news import sanitize_public_items
 
           api_path = Path(sys.argv[1])
           snapshot_path = Path(sys.argv[2])
@@ -159,14 +160,7 @@ jobs:
               "updatedAt": settings.get("updatedAt") or "",
           }
 
-          public_items = [
-              item for item in items
-              if isinstance(item, dict)
-              and item.get("status") == "published"
-              and item.get("id") != "__site_admin_settings__"
-              and "__site_version__" not in (item.get("tags") or [])
-              and "__system__" not in (item.get("tags") or [])
-          ]
+          public_items = sanitize_public_items(items)
 
           current_items = None
           if snapshot_path.exists():

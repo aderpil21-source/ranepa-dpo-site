@@ -107,18 +107,45 @@ function sanitizePublicSettings(raw) {
   return out;
 }
 
+const NEWS_BLOCK_TYPES = new Set(['text','insert','image','video']);
+const NEWS_BLOCK_STRINGS = { type:40, content:50000, html:50000, caption:2000, presentation:40, provider:40 };
+const NEWS_BLOCK_URLS = new Set(['url','googleUrl','yandexUrl']);
+
+function safeNewsBlockURL(value) {
+  if(typeof value !== 'string' || value.length > 4000 || !value) return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname && !url.username && !url.password ? value : '';
+  } catch { return ''; }
+}
+
+function safePublicNewsBlocks(blocks) {
+  if(!Array.isArray(blocks)) return [];
+  return blocks.filter(block => block && typeof block === 'object' && !Array.isArray(block) &&
+    NEWS_BLOCK_TYPES.has(block.type) && (!Object.hasOwn(block,'hidden') || block.hidden === false)
+  ).slice(0,200).map(block => {
+    const clean = {};
+    for(const [key,value] of Object.entries(block)){
+      if(Object.hasOwn(NEWS_BLOCK_STRINGS,key)&&typeof value==='string') clean[key]=value.slice(0,NEWS_BLOCK_STRINGS[key]);
+      else if(NEWS_BLOCK_URLS.has(key)) clean[key]=safeNewsBlockURL(value);
+      else if(key==='hidden') clean.hidden=false;
+    }
+    return clean;
+  });
+}
+
 function safeNewsPayload(raw) {
   const items = Array.isArray(raw?.items) ? raw.items : [];
   return items.filter(item =>
     item && item.status === 'published' &&
-    item.id !== '__site_admin_settings__'
+    typeof item.id === 'string' && item.id && !item.id.startsWith('__')
   ).filter(item => {
     const tags = Array.isArray(item.tags) ? item.tags : [];
     return !tags.includes('__site_version__') && !tags.includes('__system__');
   }).map(item => ({
     id:safeString(item.id,200), title:safeString(item.title,2000), lead:safeString(item.lead,8000),
-    coverImage:safeString(item.coverImage,4000), tags:Array.isArray(item.tags)?item.tags.map(v=>safeString(v,200)).slice(0,30):[],
-    blocks:Array.isArray(item.blocks)?item.blocks.slice(0,200):[], status:'published',
+    coverImage:safeNewsBlockURL(item.coverImage), tags:Array.isArray(item.tags)?item.tags.filter(v=>typeof v==='string'&&!v.startsWith('__')).map(v=>safeString(v,200)).slice(0,30):[],
+    blocks:safePublicNewsBlocks(item.blocks), status:'published',
     createdAt:safeString(item.createdAt,200), updatedAt:safeString(item.updatedAt,200)
   }));
 }
@@ -191,7 +218,7 @@ app.get('/material', async (req,res) => {
     const raw = await portalRaw();
     const files = Array.isArray(raw?.owlFiles) ? raw.owlFiles : [];
     const item = files.find(x => String(x?.code || '').trim().toUpperCase() === code);
-    if (!item) return res.status(404).json({ok:false,error:'not_found'});
+    if (!item || item.isPublished !== true) return res.status(404).json({ok:false,error:'not_found'});
     const url = /^https?:\/\//i.test(String(item.url||'')) ? safeString(item.url,4000) : '';
     return res.json({
       ok:true,
@@ -200,7 +227,7 @@ app.get('/material', async (req,res) => {
         url,
         date:safeString(item.date,300),
         comment:safeString(item.comment,5000),
-        isPublished:item.isPublished === true
+        isPublished:true
       }
     });
   } catch (e) {
