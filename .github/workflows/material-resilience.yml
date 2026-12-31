@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tests/download-choice-browser.test.cjs', 'apps-script/**', 'public-api-proxy/drive-mirror.mjs', 'tests/drive-archive.test.cjs', 'tests/drive-mirror.test.mjs', 'tests/lecture-code-automation.test.cjs', 'api/**', 'public-api-proxy/yandex-material.mjs', 'tests/yandex-material.test.mjs', 'tests/public-data-resilience.test.cjs', 'tests/material-failover-browser.test.cjs', 'students.js', 'students.html', 'public-api-proxy/material-server.mjs', 'public-data-resilience.js', 'tests/material-server.test.mjs', '.github/workflows/material-resilience.yml']
+    paths: ['scripts/check_material_origins.py', 'tests/test_material_origins.py', 'tests/download-choice-browser.test.cjs', 'apps-script/**', 'public-api-proxy/drive-mirror.mjs', 'tests/drive-archive.test.cjs', 'tests/drive-mirror.test.mjs', 'tests/lecture-code-automation.test.cjs', 'api/**', 'public-api-proxy/yandex-material.mjs', 'tests/yandex-material.test.mjs', 'tests/public-data-resilience.test.cjs', 'tests/material-failover-browser.test.cjs', 'students.js', 'students.html', 'public-api-proxy/material-server.mjs', 'public-data-resilience.js', 'tests/material-server.test.mjs', '.github/workflows/material-resilience.yml']
 permissions:
   contents: read
 jobs:
@@ -19,20 +19,10 @@ jobs:
           node-version: '22'
       - run: node --test tests/material-server.test.mjs tests/yandex-material.test.mjs tests/drive-mirror.test.mjs tests/drive-archive.test.cjs tests/lecture-code-automation.test.cjs
       - run: node tests/public-data-resilience.test.cjs
+      - name: Test provider checks
+        run: python3 -m unittest discover -s tests -p 'test_material_origins.py'
       - name: Verify independent origins without logging lecture codes
-        run: |
-          set -euo pipefail
-          status="$(curl --silent --show-error --max-time 25 --output /tmp/yandex-material.json --write-out '%{http_code}' 'https://functions.yandexcloud.net/d4epn9fj3lub5pa30m7u?code=bad')"
-          test "$status" = '400'
-          python -c "import json; assert json.load(open('/tmp/yandex-material.json')).get('error') == 'bad_code'"
-          for base in 'https://ranepa-dpo-site.vercel.app/api' 'https://ranepa-materials-access.onrender.com'; do
-            curl --fail --silent --show-error --retry 2 --max-time 80 "$base/health" > /tmp/material-health.json
-            python -c "import json; assert json.load(open('/tmp/material-health.json')).get('ok') is True"
-            status="$(curl --silent --show-error --max-time 25 --output /tmp/material-code.json --write-out '%{http_code}' "$base/material?code=bad")"
-            test "$status" = '400'
-          done
-          curl --fail --silent --show-error --retry 2 --max-time 25 'https://ranepa-dpo-site.vercel.app/api/health?upstream=1' > /tmp/material-source.json
-          python -c "import json; assert json.load(open('/tmp/material-source.json')).get('ok') is True"
+        run: python3 scripts/check_material_origins.py
   browser-failover:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
